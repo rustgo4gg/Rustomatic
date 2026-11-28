@@ -98,6 +98,13 @@ Generates `dev`, `release`, or branch-specific builds without disturbing the act
 - Uses `--locked` (`cargo build --locked` or `cargo build --release --locked`).
 - Never modifies tracked source files; cleans up temporary worktrees after reporting artifact paths and build status.
 
+### `prgen`
+Generates platform-agnostic Pull/Merge Request payloads (`title`, `base`, `head`, `labels`, CommonMark `body`, and structured JSON) suitable for GitHub, GitLab, Bitbucket, Gitea/Forgejo, Azure DevOps, or CLI automation:
+- **Triggers:** `PRGEN` (defaults to `develop...HEAD` on topic branches, or `main...develop` when on `develop`) or explicit `PRGEN <base> [<head>]`.
+- **Read-only inspection:** Reads `git status` (warns if dirty or unpushed), `git log` + trailers, `git diff --stat` / targeted diffs, `.ai/comlog.jsonl` entries in `<base>..<head>`, and `docs/TODO.md` context. Never modifies tracked files, never creates commits, and never logs to `.ai/comlog.jsonl`.
+- **Universal Markdown body sections:** `## Summary`, `## Changes`, `## Verification`, `## Attribution` (human & `ai-<tool>` / model / harness breakdown across commits), and `## Notes / Follow-ups`.
+- **Output:** Presents copy-pasteable `Title`, `Body`, and structured JSON (`v: 1`), and optionally writes gitignored local drafts to `.ai/pr-drafts/<head>.md` and `.ai/pr-drafts/<head>.json`.
+
 ## 4. Local Hook Activation
 
 Enable the versioned Git hooks once per clone:

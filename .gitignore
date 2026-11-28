@@ -26,3 +26,4 @@ rustc-ice-*.txt
 # Agent isolated worktrees and per-worktree build targets
 .worktrees/
 .build-target/
+.ai/pr-drafts/
