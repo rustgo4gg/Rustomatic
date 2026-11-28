@@ -8,6 +8,7 @@ Pending items, bug fixes, and short-term tasks.
 
 ## Completed
 - [x] Finalize specifications and trigger conventions for `docusync`, `comlog`, and `build` agents.
+- [x] Add `prgen` agent specification, `.github/PULL_REQUEST_TEMPLATE.md`, and gitignored `.ai/pr-drafts/` draft directory.
 
 ## Bug Fixes
 - _None currently._
