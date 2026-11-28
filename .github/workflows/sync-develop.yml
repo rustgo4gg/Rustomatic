@@ -1,0 +1,62 @@
+name: Sync Develop onto Main
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview rebase without pushing to origin/develop'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-develop
+  cancel-in-progress: false
+
+jobs:
+  rebase-develop:
+    name: Rebase develop onto main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@v7
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Rebase develop onto origin/main
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          git fetch origin main develop
+          OLD_SHA="$(git rev-parse HEAD)"
+          MAIN_SHA="$(git rev-parse origin/main)"
+
+          if git merge-base --is-ancestor "$MAIN_SHA" "$OLD_SHA"; then
+            echo "develop ($OLD_SHA) already includes origin/main ($MAIN_SHA); nothing to do."
+            exit 0
+          fi
+
+          if ! git rebase origin/main; then
+            echo "Rebase conflict detected; aborting. Resolve conflicts locally and push develop." >&2
+            git rebase --abort || true
+            exit 1
+          fi
+
+          NEW_SHA="$(git rev-parse HEAD)"
+          echo "Rebased develop: $OLD_SHA -> $NEW_SHA (onto origin/main $MAIN_SHA)"
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "dry_run=true; skipping push."
+            exit 0
+          fi
+
+          git push --force-with-lease="develop:${OLD_SHA}" origin develop
