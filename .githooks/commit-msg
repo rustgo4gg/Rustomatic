@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+msg_file="$1"
+subject="$(grep -vE '^(#|$)' "$msg_file" | head -n 1 || true)"
+
+# Allow trailing audit log commits without requiring recursive trailers
+if [[ "$subject" =~ ^chore\(log\): ]]; then
+  exit 0
+fi
+
+# Extract Git author name for this commit
+author_ident="$(git var GIT_AUTHOR_IDENT)"
+author_name="${author_ident%% <*}"
+
+actor_kind="$(grep -E '^Actor-Kind:[[:space:]]*' "$msg_file" | tail -n 1 | sed -E 's/^Actor-Kind:[[:space:]]*//')"
+
+if [[ -z "$actor_kind" ]]; then
+  echo "ERROR: Missing required 'Actor-Kind: human|ai|hybrid' commit trailer." >&2
+  exit 1
+fi
+
+case "$actor_kind" in
+  human)
+    if [[ "$author_name" == ai-* ]]; then
+      echo "ERROR: Actor-Kind is 'human' but Author '$author_name' starts with 'ai-'." >&2
+      exit 1
+    fi
+    ;;
+  ai|hybrid)
+    if [[ ! "$author_name" =~ ^ai-[a-z0-9-]+$ ]]; then
+      echo "ERROR: Actor-Kind '$actor_kind' requires Author matching 'ai-<tool>' (got '$author_name')." >&2
+      exit 1
+    fi
+    for trailer in "AI-Tool" "AI-Model" "AI-Harness"; do
+      val="$(grep -E "^${trailer}:[[:space:]]*" "$msg_file" | tail -n 1 | sed -E "s/^${trailer}:[[:space:]]*//")"
+      if [[ -z "$val" ]]; then
+        echo "ERROR: Actor-Kind '$actor_kind' requires '${trailer}: <value>' trailer." >&2
+        exit 1
+      fi
+    done
+    ;;
+  *)
+    echo "ERROR: Invalid Actor-Kind '$actor_kind' (expected human, ai, or hybrid)." >&2
+    exit 1
+    ;;
+esac

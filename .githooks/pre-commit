@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+staged_files="$(git diff --cached --name-only --diff-filter=ACM)"
+if [[ -z "$staged_files" ]]; then
+  exit 0
+fi
+
+# 1. Enforce rustfmt whenever Rust/Cargo files are staged
+if echo "$staged_files" | grep -qE '(\.rs$|Cargo\.toml$|Cargo\.lock$|rustfmt\.toml$)'; then
+  cargo fmt --all -- --check
+fi
+
+# 2. Validate JSONL syntax whenever .ai/comlog.jsonl is staged
+if echo "$staged_files" | grep -qx '\.ai/comlog\.jsonl'; then
+  if command -v python3 >/dev/null 2>&1; then
+    git show :.ai/comlog.jsonl | python3 -c '
+import json, sys
+for idx, line in enumerate(sys.stdin, 1):
+    s = line.strip()
+    if not s:
+        continue
+    obj = json.loads(s)
+    if not isinstance(obj, dict) or obj.get("v") != 1:
+        raise ValueError(f"Line {idx}: expected JSON object with v=1")
+'
+  elif command -v jq >/dev/null 2>&1; then
+    git show :.ai/comlog.jsonl | jq -e . >/dev/null
+  fi
+fi

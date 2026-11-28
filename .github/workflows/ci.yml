@@ -3,8 +3,12 @@ name: CI
 on:
   push:
     branches: [main, develop]
+    paths-ignore:
+      - '.ai/**'
   pull_request:
     branches: [main, develop]
+    paths-ignore:
+      - '.ai/**'
 
 env:
   CARGO_TERM_COLOR: always
