@@ -1,0 +1,16 @@
+[package]
+name = "rustomatic"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.0"
+description = "Repo for learning rust with ai (agents, harnesses, llm's)"
+repository = "https://github.com/rustgo4gg/Rustomatic"
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
